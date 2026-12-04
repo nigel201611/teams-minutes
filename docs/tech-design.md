@@ -204,10 +204,11 @@ process_meeting(directory, source, cfg)
 
 构建优化（详见构建文档）：
 
-- 构建后移除纯 App Router 导出中未被引用的 Pages Router 运行时 chunk
-  （`framework-*.js`、`main-*.js`，约 339 KiB 原始体积）
+- 构建后按引用可达性移除纯 App Router 导出中用不到的 Pages Router 资产
+  （`framework-*`、`main-*`、`pages/_app-*`、`pages/_error-*`、两个 manifest）
+- 移除 legacy `polyfills-*.js`（仅被 `noModule` 脚本引用；目标浏览器需支持 ES Module，
+  与 App Router 本身的要求一致），可通过 `KEEP_LEGACY_POLYFILLS=1` 保留
 - 服务端 gzip，典型页面传输从 ~370 KiB 降到 ~110 KiB
-- `polyfills-*.js` 带 `noModule`，现代浏览器不会下载，保留用于旧浏览器兼容
 
 ## 4. 安全设计
 
@@ -230,7 +231,7 @@ process_meeting(directory, source, cfg)
 ## 6. 构建与体积
 
 - 前端静态产物初始约 1.02 MiB（gzip 323 KiB），wheel 约 365 KiB
-- 构建期剔除未引用 chunk 后 web_dist 约 703 KiB（gzip 220 KiB），wheel 约 263 KiB
+- 构建期裁剪零引用资产与 legacy polyfill 后 web_dist 约 591 KiB（gzip 181 KiB），wheel 约 222 KiB
 - 服务端 gzip 后单页首屏传输约 107–155 KiB
 - 详见 [build.md](build.md)
 

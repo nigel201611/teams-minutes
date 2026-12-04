@@ -130,17 +130,43 @@ python -m build --wheel
 
 ## 5. 构建期裁剪（prune-next-export.mjs）
 
-Next.js 即使项目是纯 App Router，也会在静态导出里生成 Pages Router 运行时 chunk：
-`framework-*.js`（约 214 KiB）与 `main-*.js`（约 126 KiB）。本项目的页面完全不引用它们，
-它们却会进入 `web_dist` 与 wheel。
+Next.js 即使项目是纯 App Router，也会在静态导出里带上若干永远加载不到的资产：
+
+| 资产 | 体积 | 为什么用不到 |
+| --- | --- | --- |
+| `framework-*.js` / `main-*.js` | 约 214 / 126 KiB | Pages Router 运行时，项目没有 pages 目录 |
+| `pages/_app-*.js` / `pages/_error-*.js` | 合计约 0.4 KiB | 同上 |
+| `_buildManifest.js` / `_ssgManifest.js` | 合计约 0.7 KiB | Pages Router 路由清单，App Router 不读取 |
+| `polyfills-*.js`（nomodule） | 约 110 KiB | 只被 `noModule` 脚本引用；会执行它的浏览器不支持 ES Module，本来就跑不了 App Router |
 
 `scripts/prune-next-export.mjs` 在复制后执行：
 
-1. 扫描导出目录里全部文本文件（html/txt/js/css/json/map/xml）
-2. 对 `framework-*` / `main-*` chunk 检查 **文件名、去扩展名文件名、内容 hash** 是否被任何文件引用
-3. 仅在完全无引用时删除；若未来 Next 版本开始使用它们，脚本会自动保留
+1. 从所有导出 HTML 中移除 `nomodule` 的 polyfill `<script>` 标签
+   （设置 `KEEP_LEGACY_POLYFILLS=1` 可跳过此步并保留 polyfill）
+2. 以全部非候选文件为「存活集合」，沿 **文件名、去扩展名文件名、内容 hash** 做引用可达性遍历
+   （html/txt/js/css/json/map/xml 都参与匹配）
+3. 只删除从存活集合不可达的候选资产；若未来 Next 版本开始引用它们，脚本会自动保留
+
+> 兼容性说明：移除 nomodule bundle 意味着放弃不支持 ES Module 的浏览器（IE11、iOS ≤13 等）。
+> App Router 与 React 19 在这些浏览器上本来也无法运行，因此对受支持浏览器没有功能损失。
+> 这与 payfi-fe 构建优化中「放弃旧浏览器换取体积」的取舍一致。
 
 同时 `Makefile` 设置了 `NEXT_TELEMETRY_DISABLED=1`，避免构建期遥测。
+
+### 5.1 与 payfi-fe 构建优化的对照
+
+payfi-fe 的 `design-docs/build-optimization.md` 记录了一轮同类产物瘦身，可迁移的部分：
+
+| payfi-fe 优化 | 在本项目的适用性 | 状态 |
+| --- | --- | --- |
+| `images.unoptimized: true` | 本项目只有 SVG 图标，同样关闭运行时图片优化 | 已启用 |
+| 构建后剔除 sharp（-18M） | 本项目不发布 Node standalone，没有 sharp；等价做法是剔除 web_dist 中零引用 JS | 已等价落地 |
+| 移除重复的 tsc 门禁 | `make web` 只跑 `next build`（内建类型检查），`web/package.json` 的 `typecheck` 不参与构建 | 无重复 |
+| `NEXT_TELEMETRY_DISABLED=1` | 关闭构建期遥测 | 已设置 |
+| 放弃旧浏览器兼容换体积 | 移除 nomodule polyfill（可用 `KEEP_LEGACY_POLYFILLS=1` 回退） | 已落地 |
+| 仅确认无引用后再删除 | 引用可达性检查，未引用才删 | 已落地 |
+| 构建后实测运行时 | 每轮裁剪后用 headless Chrome 走完整流程 | 已执行 |
+| `.map` 不随产物发布 | 本项目静态导出默认不生成 sourcemap | 无需处理 |
 
 ## 6. 服务端运行行为
 
@@ -159,7 +185,7 @@ rm -rf build dist
 uv build --wheel
 ```
 
-产物：`dist/teams_minutes-0.1.0-py3-none-any.whl`，内含：
+产物：`dist/teams_minutes-0.1.0-py3-none-any.whl`（约 222 KiB），内含：
 
 - `teams_minutes/**` Python 代码
 - `teams_minutes/web_dist/**` 裁剪后的静态 UI（由 `[tool.setuptools.package-data]` 打包）
@@ -213,21 +239,24 @@ curl -s http://127.0.0.1:8765/api/meetings/<meeting_id>
 
 ### 9.1 构建期裁剪效果
 
-| 产物 | 优化前 | 优化后 | 变化 |
-| --- | --- | --- | --- |
-| `web_dist` 原始体积（文件数） | 1042.2 KiB（28） | 702.8 KiB（26） | **−339.4 KiB（−32.6%）** |
-| `web_dist` gzip 体积 | 323.2 KiB | 219.9 KiB | **−103.3 KiB（−32.0%）** |
-| wheel | 365 KiB | 263 KiB | **−102 KiB（−28.0%）** |
+| 产物 | 初始 | 第一轮（无引用 chunk） | 本轮（引用图 + polyfill） |
+| --- | ---: | ---: | ---: |
+| `web_dist` 原始体积（文件数） | 1042.2 KiB（28） | 702.8 KiB（26） | **591.3 KiB（21）** |
+| `web_dist` gzip 体积 | 323.2 KiB | 219.9 KiB | **181.0 KiB** |
+| wheel | 365 KiB | 263 KiB | **222 KiB** |
 
-裁剪内容：`framework-*.js`（213.9 KiB）+ `main-*.js`（125.6 KiB），均为零引用。
+本轮脚本一次移除 7 个零引用资产共 450.5 KiB，其中相比第一轮新增：
+`pages/_app-*`、`pages/_error-*`、`_buildManifest.js`、`_ssgManifest.js`（合计约 1.1 KiB）
+与 legacy polyfill bundle `polyfills-*.js`（110.0 KiB），并从 5 个 HTML 中去掉 `noModule` 脚本标签。
+相对初始状态：**raw −43.3%，gzip −43.9%，wheel −39%**。
 
 ### 9.2 优化后 web_dist 构成
 
 | 类型 | 文件数 | 原始 | gzip |
 | --- | ---: | ---: | ---: |
-| JS | 16 | 645.6 KiB | 200.0 KiB |
-| HTML | 5 | 35.2 KiB | 11.9 KiB |
-| RSC payload（`.txt`） | 3 | 12.1 KiB | 4.9 KiB |
+| JS | 11 | 534.5 KiB | 161.1 KiB |
+| HTML | 5 | 34.8 KiB | 11.9 KiB |
+| RSC payload（`.txt`） | 3 | 12.1 KiB | 5.0 KiB |
 | CSS | 1 | 9.4 KiB | 2.8 KiB |
 | SVG（favicon） | 1 | 0.5 KiB | 0.3 KiB |
 
@@ -237,22 +266,25 @@ curl -s http://127.0.0.1:8765/api/meetings/<meeting_id>
 
 | 页面 | 优化前（无压缩） | 优化后（gzip） | 变化 |
 | --- | ---: | ---: | --- |
-| 首页 `/` | 371.5 KiB | 110.5 KiB | −70.3% |
-| 会议详情 `/meeting/` | 520.2 KiB | 154.8 KiB | −70.2% |
-| 设置 `/settings/` | 363.0 KiB | 106.9 KiB | −70.5% |
+| 首页 `/` | 371.5 KiB | 110.6 KiB | −70.2% |
+| 会议详情 `/meeting/` | 520.2 KiB | 154.9 KiB | −70.2% |
+| 设置 `/settings/` | 363.0 KiB | 107.0 KiB | −70.5% |
+
+> legacy polyfill 本来只会被不支持 ES Module 的浏览器下载，所以移除它不影响现代浏览器的首屏传输；
+> 收益体现在 `web_dist` 与 wheel 体积（见 9.1）。
 
 体积大头说明：
 
 - `4bd1b696`（53.0 KiB gz）：React / Next 共享运行时
 - `255`（45.6 KiB gz）：共享基础设施
 - `574`（45.5 KiB gz）：react-markdown + remark-gfm，仅在会议详情页加载
-- `polyfills`（38.5 KiB gz）：带 `noModule`，现代浏览器不会下载，仅为旧浏览器保留
+
+> legacy polyfill 已在本轮裁剪中移除（原 110 KiB 原始 / 38.5 KiB gz）。
 
 ### 9.4 还可选的优化（未默认启用）
 
 | 选项 | 收益 | 代价 / 风险 |
 | --- | --- | --- |
-| 配置 `browserslist` 为现代浏览器 | 从产物移除 polyfills，约 −110 KiB 原始 / −38.5 KiB gzip | 放弃旧浏览器（如旧版 Safari）兼容 |
 | 换更轻的 Markdown 渲染器（如 marked + sanitizer） | 会议页 −30 KiB 左右 gzip | 需要自行处理 XSS 与 GFM 表格兼容 |
 | 懒加载 Markdown 栈 | 详情页首屏 JS 变小 | 默认标签页就是纪要，收益有限，多一次加载 |
 | 静态资源预压缩（`.gz` 文件） | 每次请求少一次压缩 CPU | 本地单用户收益很小，当前 gzip 足够 |
@@ -274,6 +306,10 @@ npm --prefix web install --cache /tmp/npm-cache-teams-minutes
 
 **wheel 里还是旧的 web_dist**
 setuptools 的 `build/` 缓存导致，执行 `make clean` 或 `rm -rf build dist` 后重新打包。
+
+**需要兼容不支持 ES Module 的老浏览器**
+`KEEP_LEGACY_POLYFILLS=1 make web` 会保留 nomodule polyfill 及其脚本标签。
+注意 App Router / React 19 本身无法在这类浏览器中运行，保留通常没有实际收益。
 
 **`/api/health` 显示 `ffmpeg: false`**
 `brew install ffmpeg`。不影响 `.vtt/.docx/.txt` 输入。

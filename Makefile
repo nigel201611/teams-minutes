@@ -8,8 +8,9 @@ test:
 	uv run pytest
 
 # Build the Next.js static export and copy it into the Python package.
-# prune-next-export.mjs removes Pages Router runtime chunks that a pure
-# App Router export emits but never loads (see the script for details).
+# prune-next-export.mjs removes Pages Router runtime chunks and the legacy
+# nomodule polyfill bundle that a pure App Router export emits but never loads
+# (see the script for details). KEEP_LEGACY_POLYFILLS=1 keeps the polyfill.
 web:
 	npm --prefix web install
 	NEXT_TELEMETRY_DISABLED=1 npm --prefix web run build
