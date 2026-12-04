@@ -34,7 +34,8 @@ Next.js 只负责界面，构建为纯静态资源后由 `teams-minutes serve` �
 ## 快速开始
 
 要求：Python ≥ 3.11、[uv](https://docs.astral.sh/uv/)（推荐；也可用 pip/venv，见构建文档）、
-Node.js ≥ 18（仅构建 Web UI 时需要）、ffmpeg（`brew install ffmpeg`，音频输入需要）。
+Node.js ≥ 18（仅构建 Web UI 时需要）、ffmpeg（`brew install ffmpeg`，音频输入需要；
+brew 下载卡住时的替代方案见[构建文档](docs/build.md)的故障排查）。
 
 ```bash
 make install        # 创建 .venv，安装核心 + 测试 + 录音依赖
@@ -42,6 +43,8 @@ make install        # 创建 .venv，安装核心 + 测试 + 录音依赖
 # 转写后端任选其一：
 uv pip install -e ".[asr-mac]"   # Apple Silicon（mlx-whisper，推荐）
 uv pip install -e ".[asr]"       # 跨平台（faster-whisper）
+# 默认模型 large-v3（首次运行自动下载）；追求速度可换 turbo：
+# uv run teams-minutes config set asr.model mlx-community/whisper-large-v3-turbo
 
 make web            # npm install + next build，并把静态产物复制进 Python 包
 uv run teams-minutes serve --open
@@ -78,6 +81,8 @@ npm --prefix web install --registry=https://registry.npmmirror.com
 
 # 首次转写下载 whisper 模型（HuggingFace 镜像）
 export HF_ENDPOINT=https://hf-mirror.com
+# hf-mirror 下载大文件慢/易超时，可从 ModelScope 下载同款模型（快很多），
+# 具体命令见构建文档「故障排查」
 ```
 
 ## 配置
@@ -144,6 +149,16 @@ Teams 会议的声音来自系统输出，需要虚拟声卡做回环：
 5. 在 Web 录音卡片（或 `record --device N`）中点「刷新」，输入设备选择该「聚合设备」后开始录音。
    应用会把多声道混合成单声道，并在设备不支持 16 kHz 时自动使用设备原生采样率（转写前再重采样）
 
+步骤 2 和 4 也可以自动完成（需要已安装 BlackHole）：
+
+```bash
+swift scripts/make-macos-audio-devices.swift [BlackHole 2ch] [输出设备名] [输入设备名]
+```
+
+脚本会创建「多输出（会议）」与「聚合（会议录音）」，已存在则跳过；设备名不确定时先
+直接运行一次，它会列出系统里所有设备。注意：脚本通过 CoreAudio API 创建，重启后若设备
+消失，重跑脚本或在「音频 MIDI 设置」里手动创建一次即可。
+
 仅录麦克风时，直接选择内置或外置麦克风即可。若提示 PortAudio 错误，先执行 `brew install portaudio`。
 
 ## Web UI
@@ -183,7 +198,7 @@ src/teams_minutes/
 ├── config.py       # TOML 配置加载/保存/脱敏
 └── cli.py          # Typer CLI
 web/                # Next.js App Router 前端（静态导出）
-scripts/            # 构建辅助脚本（Next 产物裁剪等）
+scripts/            # 构建与设备配置脚本（Next 产物裁剪、macOS 音频设备创建等）
 docs/               # 技术设计与构建文档
 samples/            # 示例 VTT
 tests/              # pytest

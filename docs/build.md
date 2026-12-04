@@ -329,11 +329,36 @@ setuptools 的 `build/` 缓存导致，执行 `make clean` 或 `rm -rf build dis
 **`/api/health` 显示 `ffmpeg: false`**
 `brew install ffmpeg`。不影响 `.vtt/.docx/.txt` 输入。
 
+**`brew install ffmpeg` 卡在下载（ghcr.io）**
+国内网络访问 GitHub Container Registry 经常停滞（下载几 MB 后不动）。可用 PyPI 的静态
+ffmpeg 二进制替代；`uv run` 会把 `.venv/bin` 放进 PATH，应用可直接找到：
+
+```bash
+uv pip install imageio-ffmpeg
+ln -sf "$(uv run python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" .venv/bin/ffmpeg
+uv run teams-minutes doctor   # ffmpeg 一栏应显示 .venv/bin/ffmpeg
+```
+
+注意：重建 venv 后需要重新软链；之后若 brew 装好了 ffmpeg，删掉软链即可切回。
+
+**首次转写下载 whisper 模型很慢 / 卡死**
+- 设置 `HF_ENDPOINT=https://hf-mirror.com` 走镜像；单连接约 780 KB/s，较慢但可用
+- 不要用 hf-xet：经镜像传输会停滞，`HF_HUB_DISABLE_XET=1` 可关闭；huggingface_hub 2.x
+  也已不支持 hf_transfer
+- hf-mirror 下载大文件常超时，可改用 ModelScope（实测 8–10 MB/s）下载同款文件：
+  `https://modelscope.cn/api/v1/models/mlx-community/whisper-large-v3-turbo/repo?Revision=master&FilePath=weights.safetensors`
+- 手动下载后两种用法：按 HF 缓存布局放到
+  `~/.cache/huggingface/hub/models--mlx-community--whisper-large-v3-turbo/`
+  （`blobs/<sha256>` + `snapshots/<commit>/weights.safetensors` 软链），或把 `asr.model`
+  设为模型所在本地目录的绝对路径（mlx-whisper 支持本地目录）
+
 **`asr_backends: []`**
-未安装 mlx-whisper / faster-whisper，先装前端「语音转写」扩展或直接使用 Teams 转写文件。
+未安装 mlx-whisper / faster-whisper：`uv pip install -e ".[asr-mac]"`（Apple Silicon）或
+`".[asr]"`（跨平台）；也可以直接使用 Teams 导出的转写文件。
 
 **录音不可用 / PortAudio 错误**
-安装录音依赖（`.[record]`）与 `brew install portaudio`；抓系统声音还需要 BlackHole。
+安装录音依赖（`.[record]`）与 `brew install portaudio`；抓系统声音还需要 BlackHole
+（多输出 + 聚合设备可用 `scripts/make-macos-audio-devices.swift` 自动创建，见 README）。
 
 **页面打开是 JSON 提示 `web_built: false`**
 前端未构建或 `web_dist` 未复制：执行 `make web`。

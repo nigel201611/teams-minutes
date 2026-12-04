@@ -138,10 +138,14 @@ process_meeting(directory, source, cfg)
 
 ### 3.5 录音（record.py）
 
-- 基于 `sounddevice`，16 kHz 单声道 WAV，后台线程写入
+- 基于 `sounddevice`，后台线程写入 WAV。优先 16 kHz；设备不支持时回退到原生采样率
+  （BlackHole / 聚合设备通常为 44.1/48 kHz，转写前由 ffmpeg 统一重采样到 16 kHz）
+- 录制设备的所有输入声道会下混为单声道（多声道取均值），因此聚合设备
+  （BlackHole + 麦克风）可同时录到对方声音与本地说话人
 - `list_input_devices()` / `Recorder.start|stop|status`
 - Web：开始/停止按钮 + 计时轮询；停止后创建会议并提交处理任务
-- macOS 抓系统声音需 BlackHole + 多输出设备（见 README）
+- macOS 抓系统声音需 BlackHole：多输出设备（Teams 输出）+ 聚合设备（录音输入，见 README），
+  可用 `scripts/make-macos-audio-devices.swift` 自动创建
 
 ### 3.6 Web 服务（server/）
 
