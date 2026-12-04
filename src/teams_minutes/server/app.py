@@ -11,6 +11,7 @@ from typing import Any
 
 from fastapi import Body, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -75,6 +76,9 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    # Compress static assets and JSON responses. Starlette's middleware skips
+    # text/event-stream, so the SSE job progress stream is unaffected.
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
 
     def submit_process(directory: Path, source: Path) -> Job:
         cfg_copy = copy.deepcopy(state["cfg"])

@@ -1,4 +1,4 @@
-.PHONY: install test web dev-api dev-web
+.PHONY: install test web wheel clean dev-api dev-web
 
 install:
 	uv venv --python 3.12
@@ -8,11 +8,23 @@ test:
 	uv run pytest
 
 # Build the Next.js static export and copy it into the Python package.
+# prune-next-export.mjs removes Pages Router runtime chunks that a pure
+# App Router export emits but never loads (see the script for details).
 web:
 	npm --prefix web install
-	npm --prefix web run build
+	NEXT_TELEMETRY_DISABLED=1 npm --prefix web run build
 	rm -rf src/teams_minutes/web_dist
 	cp -R web/out src/teams_minutes/web_dist
+	node scripts/prune-next-export.mjs src/teams_minutes/web_dist
+
+# Build a wheel that embeds the pruned static UI. `build/` is a setuptools
+# cache: leaving it in place would package a stale web_dist.
+wheel: web
+	rm -rf build dist
+	uv build --wheel
+
+clean:
+	rm -rf build dist web/.next web/out src/teams_minutes/web_dist
 
 dev-api:
 	uv run teams-minutes serve --port 8765

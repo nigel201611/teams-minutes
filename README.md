@@ -26,10 +26,15 @@ Next.js 静态导出（UI） ──> FastAPI 本地服务（API + SSE + 静态�
 Next.js 只负责界面，构建为纯静态资源后由 `teams-minutes serve` 托管，运行时不要求常驻 Node.js。
 语音转写、录音、多模型适配全部在 Python 侧。
 
+## 文档
+
+- [技术设计文档](docs/tech-design.md)：架构、模块职责、数据流、API、安全设计与扩展点
+- [构建与打包文档](docs/build.md)：环境准备、构建流程、体积优化、wheel 打包、测试与故障排查
+
 ## 快速开始
 
-要求：Python ≥ 3.11、[uv](https://docs.astral.sh/uv/)、Node.js ≥ 18（仅构建 Web UI 时需要）、
-ffmpeg（`brew install ffmpeg`，音频输入需要）。
+要求：Python ≥ 3.11、[uv](https://docs.astral.sh/uv/)（推荐；也可用 pip/venv，见构建文档）、
+Node.js ≥ 18（仅构建 Web UI 时需要）、ffmpeg（`brew install ffmpeg`，音频输入需要）。
 
 ```bash
 make install        # 创建 .venv，安装核心 + 测试 + 录音依赖
@@ -43,6 +48,8 @@ uv run teams-minutes serve --open
 ```
 
 浏览器打开 http://127.0.0.1:8765/ 即可使用。
+
+不使用 uv 的用户请参考[构建文档](docs/build.md)中的 pip/venv 等价步骤。
 
 ### 开发模式
 
@@ -170,6 +177,8 @@ src/teams_minutes/
 ├── config.py       # TOML 配置加载/保存/脱敏
 └── cli.py          # Typer CLI
 web/                # Next.js App Router 前端（静态导出）
+scripts/            # 构建辅助脚本（Next 产物裁剪等）
+docs/               # 技术设计与构建文档
 samples/            # 示例 VTT
 tests/              # pytest
 ```

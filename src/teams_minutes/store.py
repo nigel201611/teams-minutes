@@ -110,9 +110,13 @@ def list_meetings(cfg: dict[str, Any], query: str = "") -> list[dict[str, Any]]:
     return items
 
 
-def get_meeting(cfg: dict[str, Any], meeting_id: str) -> dict[str, Any]:
+def _validate_meeting_id(meeting_id: str) -> None:
     if not meeting_id or "/" in meeting_id or meeting_id in {".", ".."}:
         raise PipelineError("无效的会议 ID")
+
+
+def get_meeting(cfg: dict[str, Any], meeting_id: str) -> dict[str, Any]:
+    _validate_meeting_id(meeting_id)
     directory = meeting_dir(cfg, meeting_id)
     meta = load_meta(directory)
     if meta is None:
@@ -131,6 +135,7 @@ def save_minutes(directory: Path, content: str) -> None:
 
 
 def delete_meeting(cfg: dict[str, Any], meeting_id: str) -> None:
+    _validate_meeting_id(meeting_id)
     directory = meeting_dir(cfg, meeting_id)
     if not (directory / "meta.json").exists():
         raise PipelineError(f"会议不存在：{meeting_id}")

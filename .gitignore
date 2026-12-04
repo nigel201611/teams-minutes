@@ -12,3 +12,7 @@ web/next-env.d.ts
 
 # built web assets copied into the Python package
 src/teams_minutes/web_dist/
+
+# Python packaging artifacts
+build/
+dist/
