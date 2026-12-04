@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00:01.000 --> 00:00:06.000
+<v 张三>大家好，今天主要过一下支付网关 12 月的上线范围。
+
+00:00:06.500 --> 00:00:12.000
+<v Alice>We decided to postpone the multi-currency feature to Q1, right?
+
+00:00:12.500 --> 00:00:18.000
+<v 张三>对，MVP 先砍掉多币种，结算延迟的问题下周一之前给方案，我来跟。
+
+00:00:18.500 --> 00:00:26.000
+<v Alice>Good. I will update the release checklist and share it in the channel before Friday.
+
+00:00:26.500 --> 00:00:33.000
+<v 李四>风险提醒一下：如果汇率服务还在灰度，提现链路可能受影响，需要先确认。
+
+00:00:33.500 --> 00:00:40.000
+<v 张三>好，这个作为待确认问题，周会上再跟汇率服务团队 sync 一下。

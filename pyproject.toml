@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "teams-minutes"
+version = "0.1.0"
+description = "Record, transcribe and summarize Microsoft Teams meetings into structured Markdown minutes."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "nigel.luo" }]
+dependencies = [
+    "typer>=0.12",
+    "rich>=13.7",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "python-multipart>=0.0.9",
+    "python-docx>=1.1",
+    "anthropic>=0.40",
+    "openai>=1.50",
+    "tomli-w>=1.0",
+]
+
+[project.optional-dependencies]
+asr-mac = ["mlx-whisper>=0.4.1"]
+asr = ["faster-whisper>=1.0"]
+record = ["sounddevice>=0.4.6", "numpy>=1.26"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+teams-minutes = "teams_minutes.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+teams_minutes = ["web_dist/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
