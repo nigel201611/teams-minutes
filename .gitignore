@@ -10,6 +10,14 @@ web/.next/
 web/out/
 web/next-env.d.ts
 
+# Playwright
+web/test-reports/
+web/playwright-report/
+web/test-results/
+
+# TypeScript incremental build info
+web/tsconfig.tsbuildinfo
+
 # built web assets copied into the Python package
 src/teams_minutes/web_dist/
 

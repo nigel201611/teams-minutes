@@ -1,4 +1,4 @@
-.PHONY: install test web wheel clean dev-api dev-web
+.PHONY: install test test-e2e web wheel clean dev-api dev-web
 
 install:
 	uv venv --python 3.12
@@ -6,6 +6,11 @@ install:
 
 test:
 	uv run pytest
+
+# Playwright E2E（web/playwright.config.ts）：复用已运行的 8765 服务，
+# 并自动在 3100 拉起 Next dev。
+test-e2e:
+	npm --prefix web run test:e2e
 
 # Build the Next.js static export and copy it into the Python package.
 # prune-next-export.mjs removes Pages Router runtime chunks and the legacy

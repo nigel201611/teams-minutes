@@ -75,6 +75,9 @@ UV_DEFAULT_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple \
 
 # 安装前端依赖（npmmirror）
 npm --prefix web install --registry=https://registry.npmmirror.com
+
+# 首次转写下载 whisper 模型（HuggingFace 镜像）
+export HF_ENDPOINT=https://hf-mirror.com
 ```
 
 ## 配置
@@ -187,6 +190,7 @@ tests/              # pytest
 
 ```bash
 make test           # 或 uv run pytest
+make test-e2e       # Playwright 冒烟 E2E（使用系统 Chrome，自动拉起服务）
 ```
 
 ## 许可

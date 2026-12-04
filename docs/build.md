@@ -233,6 +233,21 @@ curl -s http://127.0.0.1:8765/api/meetings/<meeting_id>
 浏览器验证（可选）：用 Playwright 或手动打开首页 → 切到设置 → 打开会议详情，
 确认控制台无报错、会议纪要 Markdown（含表格）正常渲染。
 
+### 8.1 Playwright E2E
+
+配置移植自 payfi-fe（`exio-payfi-fe/playwright.config.ts`），适配本地单用户场景：
+
+```bash
+make test-e2e                          # 无头运行
+npm --prefix web run test:e2e:headed   # 有头调试
+```
+
+- 使用系统 Chrome（`channel: "chrome"`），无需 `playwright install` 下载浏览器
+- `webServer` 自动拉起 FastAPI（8765）与 Next dev（3100）；已运行的 8765 服务会被复用
+- 3100 是 E2E 专用端口：3000 常被本机其他项目（如 payfi-fe）的 dev server 占用，
+  `reuseExistingServer` 会误连到别的应用
+- 产物：`web/test-reports/e2e-report/`（HTML 报告）、`web/test-reports/e2e-results/`（失败截图/trace）
+
 ## 9. 构建产物与体积（实测）
 
 测试环境：macOS (Apple Silicon)、Next.js 15.5.29、Node 22.22.3、2026-12-04。
