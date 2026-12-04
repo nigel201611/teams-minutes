@@ -136,10 +136,13 @@ uv run teams-minutes process samples/demo-meeting.vtt -t "演示会议" --provid
 
 Teams 会议的声音来自系统输出，需要虚拟声卡做回环：
 
-1. `brew install blackhole-2ch`
+1. 安装 BlackHole：`brew install blackhole-2ch`（或从 existential.audio 官网下载安装包）
 2. 打开「音频 MIDI 设置」，创建「多输出设备」，同时勾选 BlackHole 2ch 与当前扬声器/耳机
 3. Teams 的音频输出选择该「多输出设备」（这样你能听到声音，同时 BlackHole 收到一份）
-4. 在 Web 录音卡片（或 `record --device N`）中选择 BlackHole / 多输出设备作为输入后开始录音
+4. 再创建一个「聚合设备」，同时勾选 BlackHole 2ch 与你的麦克风——这样对方的声音和你自己的
+   声音都会录进去；如果只想录对方的声音，输入设备直接选 BlackHole 2ch 本身即可
+5. 在 Web 录音卡片（或 `record --device N`）中点「刷新」，输入设备选择该「聚合设备」后开始录音。
+   应用会把多声道混合成单声道，并在设备不支持 16 kHz 时自动使用设备原生采样率（转写前再重采样）
 
 仅录麦克风时，直接选择内置或外置麦克风即可。若提示 PortAudio 错误，先执行 `brew install portaudio`。
 

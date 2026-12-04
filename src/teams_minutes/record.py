@@ -45,7 +45,14 @@ class RecordStatus:
 
 
 class Recorder:
-    """Capture 16 kHz mono audio to a WAV file in a background thread."""
+    """Capture mono audio to a WAV file in a background thread.
+
+    Prefers 16 kHz but falls back to the device's native sample rate when the
+    device rejects it (BlackHole / aggregate devices usually only accept
+    44.1/48 kHz); ffmpeg resamples to 16 kHz before transcription. All input
+    channels are downmixed to mono, so an aggregate device (loopback + mic)
+    records both the meeting audio and the local speaker.
+    """
 
     def __init__(
         self,
@@ -59,6 +66,7 @@ class Recorder:
         self.out_path = Path(out_path)
         self.device = device
         self.samplerate = samplerate
+        self.channels = 1
         self._stream = None
         self._wave = None
         self._thread: threading.Thread | None = None
@@ -76,11 +84,23 @@ class Recorder:
             raise RecordError("录音已在进行中")
         import sounddevice as sd  # type: ignore[import-not-found]
 
+        info = sd.query_devices(self.device, kind="input")
+        self.channels = max(1, int(info["max_input_channels"]))
+        try:
+            sd.check_input_settings(
+                device=self.device,
+                channels=self.channels,
+                samplerate=self.samplerate,
+                dtype="int16",
+            )
+        except Exception:
+            self.samplerate = int(round(float(info["default_samplerate"])))
+
         self.out_path.parent.mkdir(parents=True, exist_ok=True)
         try:
             self._stream = sd.InputStream(
                 samplerate=self.samplerate,
-                channels=1,
+                channels=self.channels,
                 dtype="int16",
                 device=self.device,
             )
@@ -100,9 +120,16 @@ class Recorder:
 
     def _run(self) -> None:
         assert self._stream is not None and self._wave is not None
+        import numpy as np  # type: ignore[import-not-found]
+
         try:
             while not self._stop.is_set():
                 data, _overflowed = self._stream.read(1024)
+                if data.shape[1] > 1:
+                    # 聚合设备（BlackHole + 麦克风）等多声道输入下混为单声道
+                    data = (
+                        data.astype(np.int32).mean(axis=1).astype(np.int16).reshape(-1, 1)
+                    )
                 self._wave.writeframes(data.tobytes())
         except Exception:
             self._stop.set()
