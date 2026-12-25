@@ -1,11 +1,32 @@
 {
-  "name": "teams-minutes-extension",
+  "name": "teams-minutes",
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "description": "抓取 Microsoft Teams 网页版实时字幕，调用大模型生成结构化会议纪要",
   "scripts": {
-    "test": "node --test",
+    "dev": "wxt",
+    "build": "wxt build",
+    "typecheck": "wxt prepare && tsc --noEmit",
+    "test": "vitest run",
     "smoke": "node scripts/smoke.mjs",
-    "pack": "node scripts/pack.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "icons": "node scripts/make_icons.mjs",
+    "pack": "wxt build && node scripts/pack.mjs"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/chrome": "^0.3.10",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@wxt-dev/module-react": "^1.2.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "wxt": "^0.21.5"
   }
 }

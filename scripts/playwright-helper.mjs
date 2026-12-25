@@ -56,12 +56,7 @@ export function findChromiumExe() {
   return null;
 }
 
-export async function launchContext(chromium, userDataDir, extDir, log = console.log) {
-  const opts = {
-    channel: "chromium",
-    headless: true,
-    args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`],
-  };
+async function launchWithFallback(chromium, userDataDir, opts, log = console.log) {
   try {
     return await chromium.launchPersistentContext(userDataDir, opts);
   } catch (err) {
@@ -71,6 +66,25 @@ export async function launchContext(chromium, userDataDir, extDir, log = console
     log(`默认 Chromium 不匹配，改用：${exe}`);
     return await chromium.launchPersistentContext(userDataDir, { ...opts, executablePath: exe });
   }
+}
+
+/** 加载扩展启动 Chromium（extDir 为构建产物目录，如 .output/chrome-mv3） */
+export async function launchContext(chromium, userDataDir, extDir, log = console.log) {
+  return launchWithFallback(
+    chromium,
+    userDataDir,
+    {
+      channel: "chromium",
+      headless: true,
+      args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`],
+    },
+    log
+  );
+}
+
+/** 不带扩展启动 Chromium（画图标等场景用） */
+export async function launchBrowser(chromium, userDataDir, log = console.log) {
+  return launchWithFallback(chromium, userDataDir, { channel: "chromium", headless: true }, log);
 }
 
 export async function getExtensionId(context) {

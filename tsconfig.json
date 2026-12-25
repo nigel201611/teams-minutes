@@ -1,0 +1,15 @@
+{
+  "extends": "./.wxt/tsconfig.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": false
+  },
+  "exclude": [
+    "tests",
+    "scripts",
+    "node_modules",
+    ".output",
+    "store"
+  ]
+}

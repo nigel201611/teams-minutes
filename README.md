@@ -1,26 +1,35 @@
 # Teams 会议纪要 · 浏览器插件
 
 从 **Microsoft Teams 网页版** 的「实时字幕」(CC) 抓取转写文本，调用大模型生成结构化会议纪要。
-纯 JS、零依赖、零构建，不需要 Python / ffmpeg / 本地模型。
+基于 **WXT + React + TypeScript + Tailwind CSS** 构建，扩展本身没有运行时依赖，不需要 Python / ffmpeg / 本地模型。
 
 ## 架构
 
 ```
 Teams 网页 (teams.microsoft.com)
-  └─ content/captions.js     抓实时字幕 DOM（MutationObserver + 选择器）
+  └─ src/entrypoints/content.ts     抓实时字幕 DOM（MutationObserver + 选择器）
         ↓ chrome.runtime 消息
-background.js (service worker)  会话状态、纪要生成编排（单次 / map-reduce 分段）
+src/entrypoints/background.ts       会话状态、纪要生成编排（单次 / map-reduce 分段）
         ↓ chrome.storage.local（唯一数据源，侧边栏通过 onChanged 刷新）
-sidepanel 侧边栏               录制 / 历史 / 设置
-        └─ lib/llm.js          直连 LLM API（Anthropic / OpenAI 兼容：DeepSeek、OpenAI、Ollama、自定义）
+src/entrypoints/sidepanel/ (React)  录制 / 历史 / 设置（Tailwind CSS）
+        └─ src/lib/llm.ts           直连 LLM API（Anthropic / OpenAI 兼容：DeepSeek、OpenAI、Ollama、自定义）
 ```
 
 ## 安装（Chrome / Edge，≥ 116）
 
+需要 Node.js ≥ 20 构建（仅构建期需要；扩展产物本身没有运行时依赖）。
+
+```bash
+npm install
+npm run build        # 构建产物输出到 .output/chrome-mv3
+```
+
 1. 打开 `chrome://extensions`（Edge 为 `edge://extensions`）
 2. 打开右上角「开发者模式」
-3. 点「加载已解压的扩展程序」，选择本仓库根目录（包含 `manifest.json` 的目录）
+3. 点「加载已解压的扩展程序」，选择 **`.output/chrome-mv3`** 目录
 4. 建议把「Teams 会议纪要」固定到工具栏；点击图标即可打开侧边栏（side panel）
+
+开发模式：`npm run dev`（WXT 自动启动带扩展的浏览器，页面改动热更新；content script 改动后刷新 Teams 页面）。
 
 ## 使用
 
@@ -66,9 +75,13 @@ sidepanel 侧边栏               录制 / 历史 / 设置
 ## 开发与测试
 
 ```bash
-node --test                    # 41 个单元测试（转录/提示词/Markdown/LLM 请求/字幕合并/总结编排）
-node scripts/smoke.mjs         # Playwright 端到端冒烟：模拟 Teams 字幕页跑完整流程（演示模式，不联网）
-node scripts/make_icons.mjs    # 改 icons/icon.svg 后重新生成各尺寸 PNG 图标
+npm test             # Vitest 单元测试（转录/提示词/Markdown/LLM 请求/字幕合并/总结编排）
+npm run typecheck    # wxt prepare + tsc --noEmit
+npm run build        # 构建扩展到 .output/chrome-mv3
+npm run smoke        # Playwright 端到端冒烟：模拟 Teams 字幕页跑完整流程（演示模式，不联网）
+npm run screenshots  # 重新生成 store/screenshots/ 的 4 张 1280×800 商店截图
+npm run pack         # 构建 + 打包发布 zip 到 release/
+npm run icons        # 改 public/icons/icon.svg 后重新生成各尺寸 PNG 图标
 ```
 
 冒烟测试需要可用的 Playwright：脚本会先 `import("playwright")`，找不到时自动扫描 `~/.npm/_npx`
@@ -77,21 +90,26 @@ node scripts/make_icons.mjs    # 改 icons/icon.svg 后重新生成各尺寸 PNG
 ### 目录结构
 
 ```
-manifest.json           MV3 配置（teams 域名 + LLM 接口 host 权限）
-background.js           service worker：消息路由、会话与会议存储、纪要生成
-content/captions.js     字幕抓取（applyScan 增量合并 + 重挂载续接 + 纯逻辑可单测）
-sidepanel.html/.css/.js 侧边栏 UI（录制 / 历史 / 设置）
-lib/
-  constants.js          默认设置、服务商预设、字幕选择器、分段阈值
-  prompts.js            纪要提示词（移植自旧 Python 版）
-  transcript.js         时间格式、转写渲染、分块
-  llm.js                Anthropic + OpenAI 兼容请求构造与错误处理
-  summarize.js          单次 / map-reduce 总结、纪要组装、演示模式
-  markdown.js           轻量 Markdown 渲染（先转义再出标签）
-  store.js              chrome.storage 封装
-tests/                  node:test 单元测试
+wxt.config.ts           WXT + manifest 配置（teams 域名 + LLM 接口 host 权限）
+src/
+  entrypoints/
+    background.ts       service worker：消息路由、会话与会议存储、纪要生成
+    content.ts          字幕抓取（DOM 抓取；纯逻辑在 lib/captions.ts）
+    sidepanel/          侧边栏 UI（React：App.tsx + components/，Tailwind CSS）
+  lib/
+    constants.ts        默认设置、服务商预设、字幕选择器、分段阈值
+    prompts.ts          纪要提示词（移植自旧 Python 版）
+    transcript.ts       时间格式、转写渲染、分块
+    llm.ts              Anthropic + OpenAI 兼容请求构造与错误处理
+    summarize.ts        单次 / map-reduce 总结、纪要组装、演示模式
+    markdown.ts         轻量 Markdown 渲染（先转义再出标签）
+    captions.ts         字幕合并纯逻辑（applyScan / 标题解析）
+    store.ts            chrome.storage 封装
+    types.ts            共享类型
+public/icons/           icon.svg（图标源文件）与 icon16/32/48/128.png
+tests/                  Vitest 单元测试
 scripts/                smoke.mjs（端到端）、screenshots.mjs（商店截图）、pack.mjs（发布打包）、make_icons.mjs（图标渲染）
-icons/                  icon.svg（图标源文件）与 icon16/32/48/128.png
+store/                  商店上架文案与截图
 ```
 
 ## 故障排查

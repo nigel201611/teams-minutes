@@ -1,17 +1,20 @@
 // 生成 Chrome Web Store 用的 1280×800 截图（录制 / 纪要 / 历史 / 设置 共 4 张）。
 // 用 Playwright 加载扩展，往 chrome.storage.local 灌演示数据后截图；不联网、不调用真实模型。
-// 运行：node scripts/screenshots.mjs  → store/screenshots/*.png
+// 运行：npm run build && node scripts/screenshots.mjs  → store/screenshots/*.png
 
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getExtensionId, launchContext, loadPlaywright } from "./playwright-helper.mjs";
-import { formatTranscriptEntries } from "../lib/transcript.js";
-import { composeMinutes } from "../lib/summarize.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const EXT_DIR = path.join(ROOT, ".output", "chrome-mv3");
 const OUT_DIR = path.join(ROOT, "store", "screenshots");
+if (!fs.existsSync(path.join(EXT_DIR, "manifest.json"))) {
+  console.error("未找到构建产物 .output/chrome-mv3，请先运行 npm run build");
+  process.exit(1);
+}
 
 // 把 420px 宽的侧边栏居中放进 1280×800 画布，加一点背景和投影
 const PANEL_CSS = `
@@ -20,6 +23,42 @@ const PANEL_CSS = `
          box-shadow: 0 0 0 1px #c7d2e0, 0 24px 70px rgba(15, 23, 42, 0.22); }
   #live-transcript { min-height: 560px; }
 `;
+
+
+// ---------- 与 src/lib 等价的小工具（脚本是纯 JS，不直接 import TS 源码） ----------
+
+const pad2 = (n) => String(n).padStart(2, "0");
+
+function clock(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  const h = Math.floor(m / 60);
+  return h > 0 ? `${pad2(h)}:${pad2(m % 60)}:${pad2(s % 60)}` : `${pad2(m)}:${pad2(s % 60)}`;
+}
+
+function formatTranscript(entries, origin) {
+  return entries
+    .map((e) => {
+      const c = clock(Math.max(0, (e.t - origin) / 1000));
+      return e.speaker ? `[${c}] ${e.speaker}: ${e.text}` : `[${c}] ${e.text}`;
+    })
+    .join("\n");
+}
+
+function humanDuration(seconds) {
+  const s = Math.round(seconds);
+  if (s < 60) return `${s} 秒`;
+  const m = Math.floor(s / 60);
+  const h = Math.floor(m / 60);
+  if (h > 0) return m % 60 ? `${h} 小时 ${m % 60} 分钟` : `${h} 小时`;
+  return `${m} 分钟`;
+}
+
+function composeMinutes(meta, body, opts) {
+  const names = (meta.speakers || []).join("、") || "未识别";
+  const metaLine = `> 日期：${meta.date} ｜ 时长：${humanDuration(meta.durationS)} ｜ 参会人：${names} ｜ 生成：${opts.provider}/${opts.model}`;
+  return `# ${meta.title}\n\n${metaLine}\n\n${String(body).trim()}\n`;
+}
 
 const NOW = Date.now();
 
@@ -79,7 +118,7 @@ const m1 = {
   durationS: 1860,
   speakers: ["张三", "李四", "王五"],
   entries: M1_ENTRIES,
-  transcriptText: formatTranscriptEntries(M1_ENTRIES, { origin: T0 }),
+  transcriptText: formatTranscript(M1_ENTRIES, { origin: T0 }),
   provider: "deepseek",
   model: "deepseek-chat",
   status: "done",
@@ -103,7 +142,7 @@ const m2 = {
   durationS: 1500,
   speakers: ["李四", "张三"],
   entries: M2_ENTRIES,
-  transcriptText: formatTranscriptEntries(M2_ENTRIES, { origin: T2 }),
+  transcriptText: formatTranscript(M2_ENTRIES, { origin: T2 }),
   provider: "deepseek",
   model: "deepseek-chat",
   status: "done",
@@ -153,7 +192,7 @@ const m3 = {
   durationS: 980,
   speakers: ["张三", "王五"],
   entries: M3_ENTRIES,
-  transcriptText: formatTranscriptEntries(M3_ENTRIES, { origin: T3 }),
+  transcriptText: formatTranscript(M3_ENTRIES, { origin: T3 }),
   minutes: null,
   provider: null,
   model: null,
@@ -216,7 +255,7 @@ async function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const { chromium } = await loadPlaywright();
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "tm-ext-shots-"));
-  const context = await launchContext(chromium, userDataDir, ROOT);
+  const context = await launchContext(chromium, userDataDir, EXT_DIR);
   try {
     const extId = await getExtensionId(context);
     const page = await context.newPage();

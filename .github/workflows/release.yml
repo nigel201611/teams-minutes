@@ -17,21 +17,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Run unit tests
-        run: node --test
+        run: npm test
 
-      - name: Check tag matches manifest version
+      - name: Check tag matches package version
         run: |
-          VERSION=$(node -p "JSON.parse(require('node:fs').readFileSync('manifest.json','utf8')).version")
+          VERSION=$(node -p "JSON.parse(require('node:fs').readFileSync('package.json','utf8')).version")
           if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
-            echo "tag $GITHUB_REF_NAME does not match manifest version v$VERSION" >&2
+            echo "tag $GITHUB_REF_NAME does not match package version v$VERSION" >&2
             exit 1
           fi
 
-      - name: Pack extension
+      - name: Build and pack extension
         run: |
           command -v zip >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y zip)
+          npm run build
           node scripts/pack.mjs
 
       - name: Create GitHub Release
