@@ -1,4 +1,4 @@
-// 生成 Chrome Web Store 用的 1280×800 截图（录制 / 纪要 / 历史 / 设置 共 4 张）。
+// 生成 Chrome Web Store 用的 1280×800 截图（录制 / 纪要 / 历史 / 设置 / 设置-下拉 共 5 张）。
 // 用 Playwright 加载扩展，往 chrome.storage.local 灌演示数据后截图；不联网、不调用真实模型。
 // 运行：npm run build && node scripts/screenshots.mjs  → store/screenshots/*.png
 
@@ -16,13 +16,29 @@ if (!fs.existsSync(path.join(EXT_DIR, "manifest.json"))) {
   process.exit(1);
 }
 
-// 把 420px 宽的侧边栏居中放进 1280×800 画布，加一点背景和投影
-const PANEL_CSS = `
-  html { background: linear-gradient(135deg, #dbe4f0 0%, #eef2f9 60%, #e6ecf6 100%); }
-  body { width: 420px !important; max-width: 420px; height: 800px; margin: 0 auto;
-         box-shadow: 0 0 0 1px #c7d2e0, 0 24px 70px rgba(15, 23, 42, 0.22); }
-  #live-transcript { min-height: 560px; }
-`;
+// 仅用于截图：把实时字幕列表撑满面板高度
+const LIVE_CSS = `#live-transcript { min-height: 560px; }`;
+
+// 截图流程：按真实侧边栏宽度 420px 截图，再居中合成到 1280×800 的商店画布上。
+// （不要用 1280 视口 + CSS 强制 body 宽度：Radix 弹层的 scroll-lock 会按视口宽度加 padding 把布局挤碎）
+let composer = null;
+
+async function shot(page, name) {
+  if (!composer) {
+    composer = await page.context().newPage();
+    await composer.setViewportSize({ width: 1280, height: 800 });
+  }
+  const b64 = (await page.screenshot({ type: "png" })).toString("base64");
+  await composer.setContent(`<!doctype html>
+<html><body style="margin:0;height:800px;background:linear-gradient(135deg,#dbe4f0 0%,#eef2f9 60%,#e6ecf6 100%);display:flex;justify-content:center;">
+  <div style="width:420px;height:800px;box-shadow:0 0 0 1px #c7d2e0,0 24px 70px rgba(15,23,42,0.22);">
+    <img src="data:image/png;base64,${b64}" style="display:block;width:420px;height:800px;" />
+  </div>
+</body></html>`);
+  const target = path.join(OUT_DIR, name);
+  await composer.screenshot({ path: target });
+  console.log("已截图", path.relative(ROOT, target));
+}
 
 
 // ---------- 与 src/lib 等价的小工具（脚本是纯 JS，不直接 import TS 源码） ----------
@@ -245,12 +261,6 @@ const liveCapturing = {
 
 // ---------- 截图 ----------
 
-async function shot(page, name) {
-  const target = path.join(OUT_DIR, name);
-  await page.screenshot({ path: target });
-  console.log("已截图", path.relative(ROOT, target));
-}
-
 async function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const { chromium } = await loadPlaywright();
@@ -259,7 +269,7 @@ async function main() {
   try {
     const extId = await getExtensionId(context);
     const page = await context.newPage();
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.setViewportSize({ width: 420, height: 800 });
     await page.goto(`chrome-extension://${extId}/sidepanel.html`);
     await page.waitForSelector(".tab-btn");
 
@@ -272,7 +282,7 @@ async function main() {
     );
     await page.reload();
     await page.waitForSelector("#live-transcript .tline");
-    await page.addStyleTag({ content: PANEL_CSS });
+    await page.addStyleTag({ content: LIVE_CSS });
     await page.waitForTimeout(300);
     await shot(page, "1-recording.png");
 
@@ -297,7 +307,13 @@ async function main() {
     await page.waitForTimeout(200);
     await shot(page, "4-settings.png");
 
-    console.log("完成：store/screenshots/ 下共 4 张 1280×800 截图");
+    // 5) 设置页：展开服务商下拉
+    await page.click("#set-provider");
+    await page.waitForSelector('[role="listbox"]');
+    await page.waitForTimeout(200);
+    await shot(page, "5-settings-dropdown.png");
+
+    console.log("完成：store/screenshots/ 下共 5 张 1280×800 截图");
   } finally {
     await context.close();
     fs.rmSync(userDataDir, { recursive: true, force: true });

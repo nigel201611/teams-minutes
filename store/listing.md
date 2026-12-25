@@ -6,7 +6,7 @@
 - 简介（≤132 字符）：
   `抓取 Microsoft Teams 网页版实时字幕，调用大模型生成结构化会议纪要。数据只保存在本机。`
 - 图标：`icons/icon128.png`（源文件 `icons/icon.svg`，`node scripts/make_icons.mjs` 可重新生成各尺寸）
-- 截图（1280×800）：`store/screenshots/` 下已生成 4 张（1-recording / 2-minutes / 3-history / 4-settings），可用 `node scripts/screenshots.mjs` 重新生成
+- 截图（1280×800）：`store/screenshots/` 下已生成 5 张（1-recording / 2-minutes / 3-history / 4-settings / 5-settings-dropdown），可用 `npm run screenshots` 重新生成
 - 隐私政策 URL（必填）：`https://github.com/nigel201611/teams-minutes/blob/main/PRIVACY.md`
 - 主页 URL：`https://github.com/nigel201611/teams-minutes`
 - 支持 URL：`https://github.com/nigel201611/teams-minutes/issues`

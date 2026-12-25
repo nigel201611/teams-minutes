@@ -79,7 +79,7 @@ npm test             # Vitest 单元测试（转录/提示词/Markdown/LLM 请�
 npm run typecheck    # wxt prepare + tsc --noEmit
 npm run build        # 构建扩展到 dist/chrome-mv3
 npm run smoke        # Playwright 端到端冒烟：模拟 Teams 字幕页跑完整流程（演示模式，不联网）
-npm run screenshots  # 重新生成 store/screenshots/ 的 4 张 1280×800 商店截图
+npm run screenshots  # 重新生成 store/screenshots/ 的 5 张 1280×800 商店截图
 npm run pack         # 构建 + 打包发布 zip 到 release/
 npm run icons        # 改 public/icons/icon.svg 后重新生成各尺寸 PNG 图标
 ```

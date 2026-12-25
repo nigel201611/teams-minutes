@@ -3,7 +3,7 @@ import { PROVIDER_PRESETS, STORAGE_KEYS } from "../../../lib/constants";
 import type { Settings } from "../../../lib/types";
 import type { AppActions } from "../App";
 import { sendMessage } from "../api";
-import { Button, cardClass, cx, inputClass, stackClass } from "../ui";
+import { Button, cardClass, cx, inputClass, Select, stackClass } from "../ui";
 
 interface Props {
   settings: Settings;
@@ -12,10 +12,10 @@ interface Props {
 
 function FormRow({ label, id, children }: { label: string; id?: string; children: ReactNode }) {
   return (
-    <label id={id} className="form-row mb-1.5 grid grid-cols-[72px_minmax(0,1fr)] items-center gap-2.5">
+    <div id={id} className="form-row mb-1.5 grid grid-cols-[72px_minmax(0,1fr)] items-center gap-2.5">
       <span className="form-label text-xs whitespace-nowrap text-slate-500">{label}</span>
       {children}
-    </label>
+    </div>
   );
 }
 
@@ -103,18 +103,12 @@ export default function SettingsTab({ settings, actions }: Props) {
     <div className={stackClass}>
       <div className={cx(cardClass, "form")}>
         <FormRow label="服务商">
-          <select
+          <Select
             id="set-provider"
-            className={inputClass}
             value={provider}
-            onChange={(e) => onProviderChange(e.target.value)}
-          >
-            {Object.entries(PROVIDER_PRESETS).map(([key, preset]) => (
-              <option key={key} value={key}>
-                {preset.label}
-              </option>
-            ))}
-          </select>
+            onValueChange={onProviderChange}
+            options={Object.entries(PROVIDER_PRESETS).map(([key, preset]) => ({ value: key, label: preset.label }))}
+          />
         </FormRow>
 
         <FormRow label="模型">
@@ -156,15 +150,15 @@ export default function SettingsTab({ settings, actions }: Props) {
         )}
 
         <FormRow label="纪要语言">
-          <select
+          <Select
             id="set-language"
-            className={inputClass}
             value={language === "en" ? "en" : "zh"}
-            onChange={(e) => setLanguage(e.target.value)}
-          >
-            <option value="zh">中文</option>
-            <option value="en">English</option>
-          </select>
+            onValueChange={setLanguage}
+            options={[
+              { value: "zh", label: "中文" },
+              { value: "en", label: "English" },
+            ]}
+          />
         </FormRow>
 
         <div className="form-actions mt-2.5 flex flex-wrap items-center gap-2">
