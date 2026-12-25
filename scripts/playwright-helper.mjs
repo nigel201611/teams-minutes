@@ -68,7 +68,7 @@ async function launchWithFallback(chromium, userDataDir, opts, log = console.log
   }
 }
 
-/** 加载扩展启动 Chromium（extDir 为构建产物目录，如 .output/chrome-mv3） */
+/** 加载扩展启动 Chromium（extDir 为构建产物目录，如 dist/chrome-mv3） */
 export async function launchContext(chromium, userDataDir, extDir, log = console.log) {
   return launchWithFallback(
     chromium,

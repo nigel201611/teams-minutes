@@ -14,9 +14,9 @@ import { fileURLToPath } from "node:url";
 import { getExtensionId, launchContext, loadPlaywright } from "./playwright-helper.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const EXT_DIR = path.join(ROOT, ".output", "chrome-mv3");
+const EXT_DIR = path.join(ROOT, "dist", "chrome-mv3");
 if (!fs.existsSync(path.join(EXT_DIR, "manifest.json"))) {
-  console.error("未找到构建产物 .output/chrome-mv3，请先运行 npm run build");
+  console.error("未找到构建产物 dist/chrome-mv3，请先运行 npm run build");
   process.exit(1);
 }
 
