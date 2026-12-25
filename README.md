@@ -68,7 +68,7 @@ sidepanel 侧边栏               录制 / 历史 / 设置
 ```bash
 node --test                    # 41 个单元测试（转录/提示词/Markdown/LLM 请求/字幕合并/总结编排）
 node scripts/smoke.mjs         # Playwright 端到端冒烟：模拟 Teams 字幕页跑完整流程（演示模式，不联网）
-python3 scripts/make_icons.py  # 重新生成图标（可选）
+node scripts/make_icons.mjs    # 改 icons/icon.svg 后重新生成各尺寸 PNG 图标
 ```
 
 冒烟测试需要可用的 Playwright：脚本会先 `import("playwright")`，找不到时自动扫描 `~/.npm/_npx`
@@ -90,7 +90,8 @@ lib/
   markdown.js           轻量 Markdown 渲染（先转义再出标签）
   store.js              chrome.storage 封装
 tests/                  node:test 单元测试
-scripts/                smoke.mjs（端到端）与 make_icons.py
+scripts/                smoke.mjs（端到端）、screenshots.mjs（商店截图）、pack.mjs（发布打包）、make_icons.mjs（图标渲染）
+icons/                  icon.svg（图标源文件）与 icon16/32/48/128.png
 ```
 
 ## 故障排查
