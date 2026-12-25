@@ -2,7 +2,7 @@
 // 跑通「开始转录 → 抓字幕 → 停止 → 生成纪要 → 历史」全链路（LLM 用演示模式 mock，不联网）。
 //
 // 运行：
-//   npm run build && node scripts/smoke.mjs
+//   pnpm build && node scripts/smoke.mjs
 // 需要可用的 playwright（脚本会自动尝试 import("playwright")，找不到时扫描 ~/.npm/_npx 里的
 // playwright-mcp 安装，也可以用 PLAYWRIGHT_PKG 指向 playwright/index.js）。
 
@@ -16,7 +16,7 @@ import { getExtensionId, launchContext, loadPlaywright } from "./playwright-help
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const EXT_DIR = path.join(ROOT, "dist", "chrome-mv3");
 if (!fs.existsSync(path.join(EXT_DIR, "manifest.json"))) {
-  console.error("未找到构建产物 dist/chrome-mv3，请先运行 npm run build");
+  console.error("未找到构建产物 dist/chrome-mv3，请先运行 pnpm build");
   process.exit(1);
 }
 

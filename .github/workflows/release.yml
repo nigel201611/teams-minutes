@@ -14,16 +14,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Run unit tests
-        run: npm test
+        run: pnpm test
 
       - name: Check tag matches package version
         run: |
@@ -36,7 +40,7 @@ jobs:
       - name: Build and pack extension
         run: |
           command -v zip >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y zip)
-          npm run build
+          pnpm build
           node scripts/pack.mjs
 
       - name: Create GitHub Release

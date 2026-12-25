@@ -8,6 +8,10 @@ export default defineConfig({
   vite: () => ({
     plugins: [tailwindcss()],
   }),
+  // 开发模式（npm run dev）的 dev server 端口；默认会从 3000 起找空闲端口
+  dev: {
+    server: { port: 5000 },
+  },
   manifest: {
     name: "Teams 会议纪要",
     description: "抓取 Microsoft Teams 网页版实时字幕，调用大模型生成结构化会议纪要。数据仅保存在本机。",

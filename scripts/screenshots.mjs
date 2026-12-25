@@ -1,6 +1,6 @@
 // 生成 Chrome Web Store 用的 1280×800 截图（录制 / 纪要 / 历史 / 设置 / 设置-下拉 共 5 张）。
 // 用 Playwright 加载扩展，往 chrome.storage.local 灌演示数据后截图；不联网、不调用真实模型。
-// 运行：npm run build && node scripts/screenshots.mjs  → store/screenshots/*.png
+// 运行：pnpm build && node scripts/screenshots.mjs  → store/screenshots/*.png
 
 import fs from "node:fs";
 import os from "node:os";
@@ -12,7 +12,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const EXT_DIR = path.join(ROOT, "dist", "chrome-mv3");
 const OUT_DIR = path.join(ROOT, "store", "screenshots");
 if (!fs.existsSync(path.join(EXT_DIR, "manifest.json"))) {
-  console.error("未找到构建产物 dist/chrome-mv3，请先运行 npm run build");
+  console.error("未找到构建产物 dist/chrome-mv3，请先运行 pnpm build");
   process.exit(1);
 }
 

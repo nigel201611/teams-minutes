@@ -17,11 +17,11 @@ src/entrypoints/sidepanel/ (React)  录制 / 历史 / 设置（Tailwind CSS）
 
 ## 安装（Chrome / Edge，≥ 116）
 
-需要 Node.js ≥ 20 构建（仅构建期需要；扩展产物本身没有运行时依赖）。
+需要 Node.js ≥ 20 与 pnpm（仅构建期需要；扩展产物本身没有运行时依赖）。
 
 ```bash
-npm install
-npm run build        # 构建产物输出到 dist/chrome-mv3
+pnpm install
+pnpm build           # 构建产物输出到 dist/chrome-mv3
 ```
 
 1. 打开 `chrome://extensions`（Edge 为 `edge://extensions`）
@@ -29,7 +29,7 @@ npm run build        # 构建产物输出到 dist/chrome-mv3
 3. 点「加载已解压的扩展程序」，选择 **`dist/chrome-mv3`** 目录
 4. 建议把「Teams 会议纪要」固定到工具栏；点击图标即可打开侧边栏（side panel）
 
-开发模式：`npm run dev`（WXT 自动启动带扩展的浏览器，页面改动热更新；content script 改动后刷新 Teams 页面）。
+开发模式：`pnpm dev`（WXT 自动启动带扩展的浏览器，dev server 端口固定为 5000；页面改动热更新；content script 改动后刷新 Teams 页面）。
 
 ## 使用
 
@@ -75,13 +75,13 @@ npm run build        # 构建产物输出到 dist/chrome-mv3
 ## 开发与测试
 
 ```bash
-npm test             # Vitest 单元测试（转录/提示词/Markdown/LLM 请求/字幕合并/总结编排）
-npm run typecheck    # wxt prepare + tsc --noEmit
-npm run build        # 构建扩展到 dist/chrome-mv3
-npm run smoke        # Playwright 端到端冒烟：模拟 Teams 字幕页跑完整流程（演示模式，不联网）
-npm run screenshots  # 重新生成 store/screenshots/ 的 5 张 1280×800 商店截图
-npm run pack         # 构建 + 打包发布 zip 到 release/
-npm run icons        # 改 public/icons/icon.svg 后重新生成各尺寸 PNG 图标
+pnpm test             # Vitest 单元测试（转录/提示词/Markdown/LLM 请求/字幕合并/总结编排）
+pnpm run typecheck    # wxt prepare + tsc --noEmit
+pnpm build            # 构建扩展到 dist/chrome-mv3
+pnpm smoke            # Playwright 端到端冒烟：模拟 Teams 字幕页跑完整流程（演示模式，不联网）
+pnpm screenshots      # 重新生成 store/screenshots/ 的 5 张 1280×800 商店截图
+pnpm run pack         # 构建 + 打包发布 zip 到 release/（pnpm 自带 `pnpm pack`，脚本要加 run）
+pnpm icons            # 改 public/icons/icon.svg 后重新生成各尺寸 PNG 图标
 ```
 
 冒烟测试需要可用的 Playwright：脚本会先 `import("playwright")`，找不到时自动扫描 `~/.npm/_npx`
