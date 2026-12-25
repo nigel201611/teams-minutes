@@ -3,6 +3,8 @@
   "name": "Teams 会议纪要",
   "version": "0.1.0",
   "description": "抓取 Microsoft Teams 网页版实时字幕，调用大模型生成结构化会议纪要。数据仅保存在本机。",
+  "author": "nigel.luo",
+  "homepage_url": "https://github.com/nigel201611/teams-minutes",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "unlimitedStorage", "sidePanel", "scripting"],
   "host_permissions": [

@@ -11,31 +11,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createRequire } from "node:module";
+import { getExtensionId, launchContext, loadPlaywright } from "./playwright-helper.mjs";
 
 const EXT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-async function loadPlaywright() {
-  try {
-    return await import("playwright");
-  } catch {
-    /* 继续尝试本地缓存 */
-  }
-  const candidates = [];
-  if (process.env.PLAYWRIGHT_PKG) candidates.push(process.env.PLAYWRIGHT_PKG);
-  const npxRoot = path.join(os.homedir(), ".npm", "_npx");
-  if (fs.existsSync(npxRoot)) {
-    for (const dir of fs.readdirSync(npxRoot)) {
-      candidates.push(path.join(npxRoot, dir, "node_modules", "playwright", "index.js"));
-    }
-  }
-  for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) {
-      return createRequire(candidate)("playwright");
-    }
-  }
-  throw new Error("未找到 playwright：请先安装 playwright，或设置 PLAYWRIGHT_PKG=/path/to/playwright/index.js");
-}
 
 const FIXTURE_HTML = `<!doctype html>
 <html lang="zh-CN">
@@ -81,61 +60,17 @@ function log(step) {
   console.log(`[smoke] ${step}`);
 }
 
-function findChromiumExe() {
-  if (process.env.PLAYWRIGHT_CHROMIUM_EXE) return process.env.PLAYWRIGHT_CHROMIUM_EXE;
-  const cacheRoots = [
-    path.join(os.homedir(), "Library", "Caches", "ms-playwright"),
-    path.join(os.homedir(), ".cache", "ms-playwright"),
-  ];
-  for (const root of cacheRoots) {
-    if (!fs.existsSync(root)) continue;
-    const dirs = fs
-      .readdirSync(root)
-      .filter((d) => /^chromium-\d+$/.test(d))
-      .sort()
-      .reverse();
-    for (const dir of dirs) {
-      for (const rel of [
-        ["chrome-mac-arm64", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing"],
-        ["chrome-mac", "Chromium.app", "Contents", "MacOS", "Chromium"],
-        ["chrome-linux", "chrome"],
-      ]) {
-        const candidate = path.join(root, dir, ...rel);
-        if (fs.existsSync(candidate)) return candidate;
-      }
-    }
-  }
-  return null;
-}
 
-async function launchContext(chromium, userDataDir) {
-  const opts = {
-    channel: "chromium",
-    headless: true,
-    args: [`--disable-extensions-except=${EXT_DIR}`, `--load-extension=${EXT_DIR}`],
-  };
-  try {
-    return await chromium.launchPersistentContext(userDataDir, opts);
-  } catch (err) {
-    // Playwright 版本与已安装的 Chromium 不匹配时，回退到缓存里现有的 Chromium 可执行文件
-    const exe = findChromiumExe();
-    if (!exe || !/Executable doesn't exist/i.test(String(err?.message))) throw err;
-    log(`默认 Chromium 不匹配，改用：${exe}`);
-    return await chromium.launchPersistentContext(userDataDir, { ...opts, executablePath: exe });
-  }
-}
 
 async function main() {
   const { chromium } = await loadPlaywright();
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "tm-ext-smoke-"));
-  const context = await launchContext(chromium, userDataDir);
+  const context = await launchContext(chromium, userDataDir, EXT_DIR);
 
   const errors = [];
   try {
     log("等待扩展 service worker 启动…");
-    let [sw] = context.serviceWorkers();
-    if (!sw) sw = await context.waitForEvent("serviceworker", { timeout: 20000 });
-    const extId = new URL(sw.url()).host;
+    const extId = await getExtensionId(context);
     log(`扩展已加载，id=${extId}`);
 
     // 假的 Teams 会议页
@@ -166,7 +101,11 @@ async function main() {
 
     log("检查字幕可用性");
     await extPage.click("#tab-record button:has-text('检查字幕是否可用')");
-    await extPage.waitForSelector(".notice.ok", { timeout: 5000 });
+    await extPage.waitForFunction(
+      () => document.querySelector(".notice.ok")?.textContent.includes("已检测到实时字幕"),
+      null,
+      { timeout: 8000 }
+    );
     const checkText = await extPage.textContent(".notice.ok");
     assert.ok(checkText.includes("已检测到实时字幕"), `检查结果异常：${checkText}`);
 
